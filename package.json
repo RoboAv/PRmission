@@ -1,7 +1,7 @@
 {
   "name": "prmission",
   "productName": "PRmission",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Управляемая разработка с агентами, требованиями и проверкой кода",
   "author": "PRmission",
@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "smoke": "npm run build && node scripts/smoke.mjs",
+    "smoke:codex": "node --import tsx scripts/codex-smoke.mjs",
     "pack": "npm run build && electron-builder --dir --publish never",
     "release": "npm run build && electron-builder --publish never"
   },

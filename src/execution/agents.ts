@@ -186,7 +186,7 @@ const codex: Adapter = {
     return {
       available: true,
       message: label + ' · App Server. Авторизация проверяется при запуске.',
-      adapterVersion: 'codex-app-server/1',
+      adapterVersion: 'codex-app-server/2',
       version: label,
       modes: [...modes],
     }
@@ -206,9 +206,23 @@ function adapterFor(agent: Agent) {
     throw new Error('Неизвестный или некорректно настроенный адаптер.')
   return registry[agent.kind]
 }
-export async function agentInfo(agent: Agent): Promise<AgentInfo> {
+export async function agentInfo(agent: Agent, verifySession = false): Promise<AgentInfo> {
   try {
-    return await temporary((cwd) => adapterFor(agent).probe(agent, cwd))
+    return await temporary(async (cwd) => {
+      const info = await adapterFor(agent).probe(agent, cwd)
+      if (verifySession && info.available && agent.kind === 'codex') {
+        await runAppServer({
+          agent,
+          cwd,
+          timeoutMs: 20_000,
+          signal: new AbortController().signal,
+          emit: () => {},
+        })
+        info.message =
+          info.version + ' · Сессия открыта, изоляция подтверждена. Запрос к модели не отправлялся.'
+      }
+      return info
+    })
   } catch (error) {
     return { available: false, message: redact(error instanceof Error ? error.message : String(error)) }
   }

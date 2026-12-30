@@ -332,14 +332,20 @@ test('Codex App Server по stdio: рукопожатие, read-only, отказ
       'let ready = false;',
       "require('readline').createInterface({input:process.stdin}).on('line',line=>{",
       ' const {method,params,id}=JSON.parse(line);',
-      " if(method==='initialize') reply(id,{userAgent:'fake'});",
+      " if(method==='initialize'){if(!params.capabilities?.experimentalApi) process.exit(7);reply(id,{userAgent:'fake'});}",
       " if(method==='initialized') ready=true;",
       " if(method==='thread/start'){",
-      "   if(!ready||!params.ephemeral||params.sandbox!=='read-only'||params.approvalPolicy!=='never')process.exit(8);",
-      "   reply(id,{thread:{id:'A',ephemeral:true},approvalPolicy:'never',sandbox:{networkAccess:false,type:mode==='unsafe'?'workspaceWrite':'readOnly'}});",
+      "   if(!ready||!params.ephemeral||params.sandbox||params.approvalPolicy!=='never')process.exit(8);",
+      '   if(!params.isolatedDynamicTools||params.environments.length||params.dynamicTools.length||!params.baseInstructions)process.exit(10);',
+      '   const p=params.config.permissions[params.permissions];',
+      "   if(!p||p.network.enabled!==false||p.filesystem[params.cwd]!=='read'||Object.keys(p.filesystem).length!==1)process.exit(11);",
+      "   const activePermissionProfile={id:mode==='wrongProfile'?':workspace':params.permissions,extends:null};",
+      "   reply(id,{thread:{id:'A',ephemeral:true},approvalPolicy:'never',activePermissionProfile,",
+      "     isolatedDynamicTools: mode!=='tools',runtimeWorkspaceRoots:mode==='extraRoot'?['/']:[],",
+      "     sandbox:{networkAccess:mode==='network',type:mode==='unsafe'?'workspaceWrite':'readOnly'}});",
       ' }',
       " if(method==='turn/start'){",
-      "   if(params.sandboxPolicy.access.type!=='restricted'||params.sandboxPolicy.networkAccess!==false||params.outputSchema.type!=='object')process.exit(9);",
+      "   if('sandboxPolicy' in params||'permissions' in params||'cwd' in params||params.outputSchema.type!=='object')process.exit(9);",
       "   reply(id,{turn:{id:'B',status:'inProgress'}});",
       "   if(mode==='permission') return send({id:22,method:'item/fileChange/requestApproval',params:{threadId:'A'}});",
       "   if(mode==='wait') return;",
@@ -367,7 +373,9 @@ test('Codex App Server по stdio: рукопожатие, read-only, отказ
       [script, mode],
     )
   assert.equal(await invoke('ok'), 'ok')
-  await assert.rejects(invoke('unsafe'), /режим чтения/)
+  for (const mode of ['unsafe', 'wrongProfile', 'network', 'extraRoot', 'tools']) {
+    await assert.rejects(invoke(mode), /режим чтения/)
+  }
   await assert.rejects(invoke('permission'), /согласованных прав/)
   await assert.rejects(invoke('disconnect'), /прервалось/)
   await assert.rejects(invoke('wait'), /отменена/)

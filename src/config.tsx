@@ -167,6 +167,12 @@ export function Config({ p, act, notify }: Screen) {
             on={(command) => agent({ command })}
           />
         </div>
+        {a.kind === 'codex' && (
+          <p>
+            PRmission самостоятельно запускает Codex App Server через stdio. Укажите только исполняемый файл
+            Codex. Агент предлагает правки, PRmission проверяет их и записывает в изолированную копию.
+          </p>
+        )}
         {a.kind === 'external' && (
           <>
             <label className="field">

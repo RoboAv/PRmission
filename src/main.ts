@@ -98,7 +98,7 @@ function register(c: Controller) {
     const a = agentOf(c.store.open(id))
     if (a.kind !== 'codex' || a.command !== 'codex' || a.args.length)
       await confirm('Проверить доверенный исполняемый файл?', JSON.stringify([a.command, ...a.args]))
-    return agentInfo(a)
+    return agentInfo(a, true)
   })
   handle('read', (id, path) => c.read(id, path))
   handle('act', async (id, action, data) => {

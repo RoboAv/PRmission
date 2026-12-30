@@ -444,7 +444,7 @@ function App() {
         <div className="sideBottom">
           {nav('settings')}
           <div className="row">
-            <span>PRmission 0.1.0</span>
+            <span>PRmission 0.1.1</span>
             <button
               className="icon"
               title={mini ? 'Развернуть панель' : 'Свернуть панель'}
